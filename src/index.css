@@ -118,7 +118,7 @@ body {
 }
 
 .input-textarea::placeholder {
-  color: #5a5a66;
+  color: #7a7a88;
 }
 
 .input-textarea:focus {
@@ -348,7 +348,7 @@ summary:focus-visible {
 }
 
 .search-input::placeholder {
-  color: #6b6b78;
+  color: #7a7a88;
 }
 
 .search-input:focus {
@@ -565,7 +565,7 @@ summary:focus-visible {
 }
 
 .muted-dash {
-  color: #5a5a66;
+  color: #7a7a88;
 }
 
 .details-stack {
@@ -869,7 +869,7 @@ summary:focus-visible {
 }
 
 /* Full table only when viewport can comfortably fit every column without clipping */
-@media (min-width: 1080px) {
+@media (min-width: 1180px) {
   .cards-list {
     display: none;
   }
@@ -970,8 +970,8 @@ summary:focus-visible {
   }
 
   .col-details {
-    width: 26%;
-    overflow-wrap: break-word;
+    width: 27%;
+    overflow-wrap: anywhere;
     word-break: normal;
   }
 }
