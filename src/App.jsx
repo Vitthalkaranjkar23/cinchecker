@@ -21,25 +21,6 @@ AAA1234
 X00000ZZ2099PVT000000
 ABCDE1234F`
 
-function BrandIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  )
-}
-
 function CopyIcon({ copied }) {
   if (copied) {
     return (
@@ -221,11 +202,6 @@ export default function App() {
   const resultsTopRef = useRef(null)
   const copyTimerRef = useRef(null)
 
-  const liveCount = useMemo(() => {
-    if (!text.trim()) return 0
-    return text.split(/\r\n|\r|\n/).reduce((count, line) => (line.trim() ? count + 1 : count), 0)
-  }, [text])
-
   function runCheck(inputText) {
     const outcome = checkBatch(inputText)
     setPage(1)
@@ -309,7 +285,7 @@ export default function App() {
         `Copied ${list.length.toLocaleString()} ${kind} ${list.length === 1 ? 'entry' : 'entries'}.`,
       )
     } catch {
-      setCopyBanner('Clipboard unavailable — please copy manually.')
+      setCopyBanner('Could not copy automatically.')
     }
   }
 
@@ -379,37 +355,20 @@ export default function App() {
   return (
     <div className="page">
       <header className="header">
-        <div className="brand">
-          <span className="brand-mark">
-            <BrandIcon />
-          </span>
-          <div>
-            <h1>CIN &amp; LLPIN Checker</h1>
-            <p className="subtitle">
-              Bulk-check Indian company CINs and LLPINs on phone or laptop — instant and private.
-            </p>
-          </div>
-        </div>
-        <span className="privacy-pill">
-          <span className="privacy-dot" aria-hidden="true" />
-          100% browser-side &middot; No data uploaded
-        </span>
+        <h1>
+          CIN &amp; LLPIN <span className="accent-text">Checker</span>
+        </h1>
+        <p className="subtitle">
+          Paste one Indian CIN or LLPIN per line to check format, listing status, state, year, and type.
+        </p>
       </header>
 
       <main>
-        <form className="card input-card no-print" onSubmit={handleSubmit}>
-          <div className="input-head">
-            <label htmlFor="id-input" className="input-label">
-              Paste CINs or LLPINs <span className="label-hint">(one per line)</span>
-            </label>
-            <span className="count-pill" aria-live="polite">
-              {liveCount.toLocaleString()} {liveCount === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-
+        <form className="panel input-panel no-print" onSubmit={handleSubmit}>
           <textarea
             ref={textareaRef}
             id="id-input"
+            aria-label="Paste CINs or LLPINs, one per line"
             className="input-textarea"
             rows={7}
             spellCheck={false}
@@ -425,60 +384,29 @@ export default function App() {
           />
 
           <div className="input-actions">
-            <p className="format-hint">
-              CIN: <code>L/U</code> + 5 digits + state + year + type + 6 digits &middot; LLPIN: <code>AAA-1234</code>
-              <span className="kbd-hint"> &middot; Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to check</span>
-            </p>
-            <div className="btn-group">
-              <button type="button" className="btn-ghost" onClick={handleLoadSample}>
-                Try sample
+            <button type="submit" className="btn-primary">
+              Check
+            </button>
+            <button type="button" className="btn-ghost" onClick={handleLoadSample}>
+              Try sample
+            </button>
+            {text.length > 0 && (
+              <button type="button" className="btn-ghost" onClick={handleClear}>
+                Clear
               </button>
-              {text.length > 0 && (
-                <button type="button" className="btn-ghost" onClick={handleClear}>
-                  Clear
-                </button>
-              )}
-              <button type="submit" className="btn-primary">
-                Check
-              </button>
-            </div>
+            )}
           </div>
         </form>
 
         {emptyNotice && (
           <div className="notice notice-info no-print" role="status">
-            Paste at least one CIN or LLPIN above, or click <strong>Try sample</strong> to see how results look.
+            Paste at least one CIN or LLPIN above, or click <strong>Try sample</strong>.
           </div>
         )}
 
         {report?.meta.byteLimitExceeded && (
           <div className="notice notice-warn no-print" role="alert">
-            Input is larger than {MAX_INPUT_BYTES / (1024 * 1024)} MB. Please split your list into smaller batches and check again.
-          </div>
-        )}
-
-        {!report && !emptyNotice && (
-          <div className="empty-guide card no-print">
-            <div className="guide-grid">
-              <div>
-                <p className="guide-title">For CAs &amp; lawyers</p>
-                <p className="guide-copy">
-                  Catches typos, wrong length, OCR lookalikes (<code>O</code> vs <code>0</code>), duplicates, and accidental PAN/GSTIN/DIN pastes.
-                </p>
-              </div>
-              <div>
-                <p className="guide-title">Up-to-date MCA codes</p>
-                <p className="guide-copy">
-                  Includes <code>PN</code>, <code>TZ</code>, <code>TG</code>, <code>TS</code>, legacy codes (<code>OR</code>, <code>UR</code>), and Feb 2026 RoC codes (<code>DC</code>, <code>ME</code>, <code>MR</code>, <code>UW</code>, <code>WR</code>).
-                </p>
-              </div>
-              <div>
-                <p className="guide-title">Share &amp; export</p>
-                <p className="guide-copy">
-                  Filter valid or invalid rows, copy clean lists, download a CSV, or print straight to PDF.
-                </p>
-              </div>
-            </div>
+            Input is larger than {MAX_INPUT_BYTES / (1024 * 1024)} MB. Split your list into smaller batches and try again.
           </div>
         )}
 
@@ -490,7 +418,7 @@ export default function App() {
           >
             {report.meta.hardLimitExceeded && (
               <div className="notice notice-warn no-print" role="alert">
-                Only the first {HARD_LINE_LIMIT.toLocaleString()} lines were checked to keep your browser fast. Split the remaining lines into another batch.
+                Only the first {HARD_LINE_LIMIT.toLocaleString()} lines were checked. Split the rest into another batch.
               </div>
             )}
 
@@ -500,7 +428,6 @@ export default function App() {
               </div>
             )}
 
-            {/* Clickable Summary / Filter Cards */}
             <div className="kpi-grid" role="group" aria-label="Filter by status">
               <button
                 type="button"
@@ -508,15 +435,13 @@ export default function App() {
                 aria-pressed={statusFilter === 'all'}
                 onClick={() => changeStatusFilter('all')}
               >
-                <span className="kpi-label">Total Checked</span>
+                <span className="kpi-label">Total</span>
                 <span className="kpi-value">{report.summary.total.toLocaleString()}</span>
-                {report.summary.blankLines > 0 ? (
-                  <span className="kpi-sub">
-                    {report.summary.blankLines.toLocaleString()} blank skipped
-                  </span>
-                ) : (
-                  <span className="kpi-sub">All entries</span>
-                )}
+                <span className="kpi-sub">
+                  {report.summary.blankLines > 0
+                    ? `${report.summary.blankLines.toLocaleString()} blank skipped`
+                    : 'All entries'}
+                </span>
               </button>
 
               <button
@@ -530,7 +455,7 @@ export default function App() {
                 <span className="kpi-sub">
                   {validWithNotesCount > 0
                     ? `${validWithNotesCount.toLocaleString()} with note`
-                    : 'Format & codes OK'}
+                    : 'Looks good'}
                 </span>
               </button>
 
@@ -543,19 +468,18 @@ export default function App() {
                 <span className="kpi-label">Invalid</span>
                 <span className="kpi-value">{report.summary.invalid.toLocaleString()}</span>
                 <span className="kpi-sub">
-                  {report.summary.invalid > 0 ? 'Needs review' : 'No errors found'}
+                  {report.summary.invalid > 0 ? 'Needs review' : 'No errors'}
                 </span>
               </button>
             </div>
 
-            {/* Search + Bulk Actions Toolbar */}
             <div className="toolbar no-print">
               <div className="search-wrap">
                 <SearchIcon />
                 <input
                   type="search"
                   className="search-input"
-                  placeholder="Search code, state, year, type, or issue…"
+                  placeholder="Search code, state, year, type…"
                   aria-label="Filter results"
                   value={query}
                   onChange={(event) => {
@@ -602,8 +526,8 @@ export default function App() {
             )}
 
             {filteredResults.length === 0 ? (
-              <div className="card empty-filter">
-                <p>No entries match your current filter.</p>
+              <div className="panel empty-filter">
+                <p>No entries match your filter.</p>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -654,12 +578,12 @@ export default function App() {
                                       type="button"
                                       className="expand-btn"
                                       aria-expanded={isOpen}
-                                      title="Show segment breakdown"
+                                      title="Show code breakdown"
                                       onClick={() => setExpandedKey(isOpen ? null : rowKey)}
                                     >
                                       <ChevronIcon open={isOpen} />
                                       <span
-                                        className="code-text"
+                                        className={`code-text${row.truncated ? ' code-long' : ''}`}
                                         title={row.truncated ? row.fullInput : undefined}
                                       >
                                         {row.input}
@@ -667,7 +591,7 @@ export default function App() {
                                     </button>
                                   ) : (
                                     <span
-                                      className="code-text code-plain"
+                                      className={`code-text code-plain${row.truncated ? ' code-long' : ''}`}
                                       title={row.truncated ? row.fullInput : undefined}
                                     >
                                       {row.input}
@@ -834,8 +758,7 @@ export default function App() {
           </section>
         )}
 
-        {/* Compact Reference Guide */}
-        <details className="card ref-guide no-print">
+        <details className="panel ref-guide no-print">
           <summary>Quick guide: How to read a CIN or LLPIN</summary>
           <div className="ref-guide-body">
             <div className="ref-block">
@@ -845,7 +768,7 @@ export default function App() {
                 <code>1973</code> &middot; <code>PLC</code> &middot; <code>019786</code>
               </p>
               <p className="ref-desc">
-                Listing status (<code>L</code> Listed / <code>U</code> Unlisted), 5-digit industry (NIC) code, 2-letter state/RoC code, 4-digit year, 3-letter company type (<code>PTC</code>, <code>PLC</code>, <code>OPC</code>, <code>GOI</code>, <code>SGC</code>, <code>NPL</code>, …), and 6-digit registration number.
+                Listing status (<code>L</code> / <code>U</code>), 5-digit NIC industry code, 2-letter state or RoC code, 4-digit year, 3-letter company type (<code>PTC</code>, <code>PLC</code>, <code>OPC</code>, <code>GOI</code>, <code>SGC</code>, <code>NPL</code>, …), and 6-digit registration number.
               </p>
             </div>
             <div className="ref-block">
@@ -854,16 +777,12 @@ export default function App() {
                 <code>AAA</code>-<code>1234</code>
               </p>
               <p className="ref-desc">
-                3 sequential letters, a hyphen, and 4 digits (<code>0001–9999</code>). Unlike a CIN, an LLPIN does not encode listing status, state, or year of incorporation.
+                3 letters, a hyphen, and 4 digits (<code>0001–9999</code>). An LLPIN does not encode listing status, state, or year of incorporation.
               </p>
             </div>
           </div>
         </details>
       </main>
-
-      <footer className="footer">
-        Format and MCA code validation only — does not check live MCA registration or Active/Struck-off status.
-      </footer>
     </div>
   )
 }

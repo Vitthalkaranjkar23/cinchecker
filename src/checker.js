@@ -393,26 +393,24 @@ function parseLlpin(lineNumber, norm) {
     )
   }
 
-  // Missing hyphen: AAA1234 -> accept as Valid with a small formatting note (unless 0000).
+  // Missing hyphen: AAA1234 -> Invalid, showing the correct hyphenated format.
   const missingHyphenMatch = /^([A-Z]{3})([0-9]{4})$/.exec(compact)
   if (missingHyphenMatch) {
     const [, prefix, digits] = missingHyphenMatch
     row.canonical = `${prefix}-${digits}`
     const zeroBad = digits === '0000'
+    issues.push(`Missing hyphen — correct format is ${prefix}-${digits}.`)
     if (zeroBad) {
       issues.push('LLPIN number cannot be 0000 (MCA starts at 0001).')
-    } else {
-      notes.push(`Missing hyphen — standard format is ${prefix}-${digits}.`)
-      notes.push('State, year, and listing status are not encoded in an LLPIN.')
     }
     row.segments = [
       { label: 'Series', value: prefix, invalid: false },
-      { label: 'Hyphen', value: 'missing', invalid: false, note: true },
+      { label: 'Hyphen', value: 'missing', invalid: true },
       { label: 'Number', value: digits, invalid: zeroBad },
     ]
     row.issues = issues
     row.notes = notes
-    row.isValid = issues.length === 0
+    row.isValid = false
     return row
   }
 
