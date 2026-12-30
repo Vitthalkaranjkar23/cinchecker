@@ -134,6 +134,7 @@ function buildEmptyRow(lineNumber, norm) {
     state: '—',
     year: '—',
     companyType: '—',
+    segments: [],
     issues: [],
     notes: [],
   }
@@ -175,10 +176,12 @@ function parseCin(lineNumber, norm, currentYear) {
   const serial = code.slice(15)
 
   // 1. Listing status (pos 1)
+  let listingBad = false
   if (listingChar) {
     if (LISTING_STATUS[listingChar]) {
       row.listing = LISTING_STATUS[listingChar]
     } else {
+      listingBad = true
       issues.push(
         `Character 1 '${listingChar}': expected 'L' (Listed) or 'U' (Unlisted).`,
       )
@@ -186,20 +189,27 @@ function parseCin(lineNumber, norm, currentYear) {
   }
 
   // 2. NIC industry code (pos 2-6)
+  let nicBad = false
   if (code.length >= 6) {
     if (!ASCII_DIGITS_RE.test(nic)) {
+      nicBad = true
       issues.push(
         `Characters 2–6 '${nic}': industry (NIC) code must be 5 digits${digitLookalikeHint(nic)}.`,
       )
     } else if (nic === '00000') {
+      nicBad = true
       issues.push('Characters 2–6 (NIC code) cannot be 00000.')
     }
+  } else {
+    nicBad = true
   }
 
   // 3. State / RoC code (pos 7-8)
   let parsedState = null
+  let stateBad = false
   if (code.length >= 8) {
     if (!ASCII_LETTERS_RE.test(stateCode)) {
+      stateBad = true
       issues.push(
         `Characters 7–8 '${stateCode}': state code must be 2 letters${letterLookalikeHint(stateCode)}.`,
       )
@@ -210,15 +220,20 @@ function parseCin(lineNumber, norm, currentYear) {
         notes.push(parsedState.note)
       }
     } else {
+      stateBad = true
       row.state = `Unknown (${stateCode})`
       issues.push(`Characters 7–8 '${stateCode}': unrecognized state/RoC code.`)
     }
+  } else {
+    stateBad = true
   }
 
   // 4. Year of incorporation (pos 9-12)
   let parsedYear = null
+  let yearBad = false
   if (code.length >= 12) {
     if (!ASCII_DIGITS_RE.test(yearStr)) {
+      yearBad = true
       issues.push(
         `Characters 9–12 '${yearStr}': incorporation year must be 4 digits${digitLookalikeHint(yearStr)}.`,
       )
@@ -226,10 +241,12 @@ function parseCin(lineNumber, norm, currentYear) {
       const y = Number(yearStr)
       row.year = yearStr
       if (y > currentYear) {
+        yearBad = true
         issues.push(
           `Characters 9–12: year ${yearStr} is in the future (current year: ${currentYear}).`,
         )
       } else if (y < WARN_MIN_YEAR) {
+        yearBad = true
         issues.push(
           `Characters 9–12: year ${yearStr} is invalid (earliest Indian company records start around ${MIN_VALID_YEAR}).`,
         )
@@ -242,12 +259,16 @@ function parseCin(lineNumber, norm, currentYear) {
         }
       }
     }
+  } else {
+    yearBad = true
   }
 
   // 5. Company type code (pos 13-15)
   let parsedType = null
+  let typeBad = false
   if (code.length >= 15) {
     if (!ASCII_LETTERS_RE.test(typeCode)) {
+      typeBad = true
       issues.push(
         `Characters 13–15 '${typeCode}': company type must be 3 letters${letterLookalikeHint(typeCode)}.`,
       )
@@ -258,32 +279,61 @@ function parseCin(lineNumber, norm, currentYear) {
         notes.push(parsedType.note)
       }
     } else if (TYPE_TYPO_HINTS[typeCode]) {
+      typeBad = true
       row.companyType = `Unknown (${typeCode})`
       issues.push(
         `Characters 13–15 '${typeCode}': unrecognized company type — did you mean '${TYPE_TYPO_HINTS[typeCode]}'?`,
       )
     } else {
+      typeBad = true
       row.companyType = `Unknown (${typeCode})`
       issues.push(
         `Characters 13–15 '${typeCode}': unrecognized company type code.`,
       )
     }
+  } else {
+    typeBad = true
   }
 
   // 6. Registration serial number (pos 16-21)
+  let serialBad = false
   if (code.length === 21) {
     if (!ASCII_DIGITS_RE.test(serial)) {
+      serialBad = true
       issues.push(
         `Characters 16–21 '${serial}': registration number must be 6 digits${digitLookalikeHint(serial)}.`,
       )
     } else if (serial === '000000') {
+      serialBad = true
       issues.push('Characters 16–21 (registration number) cannot be 000000.')
     }
-  } else if (code.length > 15 && serial.length > 0 && !ASCII_DIGITS_RE.test(serial)) {
-    issues.push(
-      `Trailing registration part '${serial}': must be 6 digits${digitLookalikeHint(serial)}.`,
-    )
+  } else {
+    serialBad = true
+    if (code.length > 15 && serial.length > 0 && !ASCII_DIGITS_RE.test(serial)) {
+      issues.push(
+        `Trailing registration part '${serial}': must be 6 digits${digitLookalikeHint(serial)}.`,
+      )
+    }
   }
+
+  row.segments = [
+    { label: 'Listing', value: listingChar || '—', invalid: listingBad },
+    { label: 'Industry (NIC)', value: nic || '—', invalid: nicBad },
+    {
+      label: 'State / RoC',
+      value: stateCode || '—',
+      invalid: stateBad,
+      note: parsedState?.status === 'uncertain',
+    },
+    { label: 'Year', value: yearStr || '—', invalid: yearBad },
+    {
+      label: 'Type',
+      value: typeCode || '—',
+      invalid: typeBad,
+      note: parsedType?.status === 'uncertain',
+    },
+    { label: 'Serial No.', value: serial || '—', invalid: serialBad },
+  ]
 
   // Helpful cross-field notes (never flip Valid -> Invalid on their own).
   if (parsedType && typeCode === 'OPC' && listingChar === 'L') {
@@ -348,12 +398,18 @@ function parseLlpin(lineNumber, norm) {
   if (missingHyphenMatch) {
     const [, prefix, digits] = missingHyphenMatch
     row.canonical = `${prefix}-${digits}`
-    if (digits === '0000') {
+    const zeroBad = digits === '0000'
+    if (zeroBad) {
       issues.push('LLPIN number cannot be 0000 (MCA starts at 0001).')
     } else {
       notes.push(`Missing hyphen — standard format is ${prefix}-${digits}.`)
       notes.push('State, year, and listing status are not encoded in an LLPIN.')
     }
+    row.segments = [
+      { label: 'Series', value: prefix, invalid: false },
+      { label: 'Hyphen', value: 'missing', invalid: false, note: true },
+      { label: 'Number', value: digits, invalid: zeroBad },
+    ]
     row.issues = issues
     row.notes = notes
     row.isValid = issues.length === 0
@@ -365,11 +421,17 @@ function parseLlpin(lineNumber, norm) {
   if (strictMatch) {
     const [, prefix, digits] = strictMatch
     row.canonical = `${prefix}-${digits}`
-    if (digits === '0000') {
+    const zeroBad = digits === '0000'
+    if (zeroBad) {
       issues.push('LLPIN number cannot be 0000 (MCA starts at 0001).')
     } else {
       notes.push('State, year, and listing status are not encoded in an LLPIN.')
     }
+    row.segments = [
+      { label: 'Series', value: prefix, invalid: false },
+      { label: 'Separator', value: '-', invalid: false },
+      { label: 'Number', value: digits, invalid: zeroBad },
+    ]
     row.issues = issues
     row.notes = notes
     row.isValid = issues.length === 0
@@ -548,4 +610,51 @@ export function checkBatch(rawText) {
       totalLinesInput: lines.length,
     },
   }
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '')
+  // Guard against CSV formula injection in Excel / Google Sheets.
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`
+  }
+  return safe
+}
+
+export function buildResultsCsv(rows) {
+  const headers = [
+    'Line',
+    'Input',
+    'Normalized',
+    'Status',
+    'Entity',
+    'Listed',
+    'State',
+    'Year',
+    'Company Type',
+    'Issues',
+    'Notes',
+  ]
+  const lines = [headers.join(',')]
+  for (const row of rows) {
+    lines.push(
+      [
+        row.lineNumber,
+        row.fullInput,
+        row.canonical,
+        row.isValid ? 'Valid' : 'Invalid',
+        row.entityType,
+        row.listing,
+        row.state,
+        row.year,
+        row.companyType,
+        row.issues.join(' | '),
+        row.notes.join(' | '),
+      ]
+        .map(escapeCsvCell)
+        .join(','),
+    )
+  }
+  return lines.join('\r\n')
 }
