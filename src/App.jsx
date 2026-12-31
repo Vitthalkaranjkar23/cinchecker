@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   HARD_LINE_LIMIT,
   MAX_INPUT_BYTES,
@@ -8,6 +8,17 @@ import {
 } from './checker.js'
 
 const PAGE_SIZE = 50
+const MAX_INLINE_ERRORS = 5
+const TYPING_IDLE_MS = 1000
+
+function getCursorLine(value, selectionStart) {
+  const pos = typeof selectionStart === 'number' ? selectionStart : value.length
+  let line = 1
+  for (let i = 0; i < pos; i += 1) {
+    if (value.charCodeAt(i) === 10) line += 1
+  }
+  return line
+}
 
 const SAMPLE_BATCH = `L17110MH1973PLC019786
 U72900PN2020PTC123456
@@ -189,6 +200,7 @@ async function writeClipboard(value) {
 
 export default function App() {
   const [text, setText] = useState('')
+  const [activeTypingLine, setActiveTypingLine] = useState(null)
   const [report, setReport] = useState(null)
   const [emptyNotice, setEmptyNotice] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -201,8 +213,35 @@ export default function App() {
   const textareaRef = useRef(null)
   const resultsTopRef = useRef(null)
   const copyTimerRef = useRef(null)
+  const typingTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(typingTimerRef.current)
+      clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const liveReport = useMemo(() => {
+    if (!text.trim()) return null
+    const outcome = checkBatch(text)
+    if (outcome.meta.byteLimitExceeded) return null
+    return outcome
+  }, [text])
+
+  const liveIssues = useMemo(() => {
+    if (!liveReport) return []
+    return liveReport.results.filter(
+      (row) => !row.isValid && row.lineNumber !== activeTypingLine,
+    )
+  }, [liveReport, activeTypingLine])
+
+  const visibleLiveIssues = liveIssues.slice(0, MAX_INLINE_ERRORS)
+  const hiddenLiveIssueCount = liveIssues.length - visibleLiveIssues.length
 
   function runCheck(inputText) {
+    clearTimeout(typingTimerRef.current)
+    setActiveTypingLine(null)
     const outcome = checkBatch(inputText)
     setPage(1)
     setExpandedKey(null)
@@ -243,6 +282,8 @@ export default function App() {
   }
 
   function handleClear() {
+    clearTimeout(typingTimerRef.current)
+    setActiveTypingLine(null)
     setText('')
     setReport(null)
     setEmptyNotice(false)
@@ -378,10 +419,42 @@ export default function App() {
             value={text}
             onKeyDown={handleKeyDown}
             onChange={(event) => {
-              setText(event.target.value)
+              const nextText = event.target.value
+              const cursorLine = getCursorLine(nextText, event.target.selectionStart)
+              setText(nextText)
               if (emptyNotice) setEmptyNotice(false)
+
+              clearTimeout(typingTimerRef.current)
+              if (!nextText.trim()) {
+                setActiveTypingLine(null)
+                return
+              }
+
+              setActiveTypingLine(cursorLine)
+              typingTimerRef.current = setTimeout(() => {
+                setActiveTypingLine(null)
+              }, TYPING_IDLE_MS)
             }}
           />
+
+          {visibleLiveIssues.length > 0 && (
+            <div className="live-errors" role="status" aria-live="polite">
+              <ul className="live-errors-list">
+                {visibleLiveIssues.map((row) => (
+                  <li key={`${row.lineNumber}-${row.canonical}`}>
+                    <span className="live-error-line">Line {row.lineNumber}:</span>{' '}
+                    <span>{row.issues.join(' ')}</span>
+                  </li>
+                ))}
+              </ul>
+              {hiddenLiveIssueCount > 0 && (
+                <p className="live-errors-more">
+                  and {hiddenLiveIssueCount.toLocaleString()} more error
+                  {hiddenLiveIssueCount === 1 ? '' : 's'}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="input-actions">
             <button type="submit" className="btn-primary">

@@ -127,6 +127,44 @@ body {
   box-shadow: 0 0 0 3px var(--pink-ring);
 }
 
+/* Inline live errors directly below input box */
+.live-errors {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--invalid-border);
+  background: var(--invalid-bg);
+}
+
+.live-errors-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #fecaca;
+  overflow-wrap: anywhere;
+}
+
+.live-error-line {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--invalid-text);
+  white-space: nowrap;
+}
+
+.live-errors-more {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(248, 113, 113, 0.25);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--invalid-text);
+}
+
 .input-actions {
   display: flex;
   flex-wrap: wrap;
