@@ -1,6 +1,6 @@
 # CIN & LLPIN Checker — Chat Transcript
 
-- **Date:** 30 Dec 2026
+- **Date:** 30–31 Dec 2026
 - **Repository:** `cin/`
 - **Conversation ID:** `4ec842bb-9db3-4cbc-85cf-43d85b1fa2b5`
 
@@ -288,5 +288,21 @@ I could not inspect live screenshots in Chrome because the `chrome_devtools` MCP
 ## User — 30 Dec 2026, 09:56 pm IST
 
 save this chat as a Markdown file (.md) in a folder named ai-chats in this repo
+
+---
+
+## Assistant — 30 Dec 2026, 09:57 pm IST
+
+Saved this chat (18 messages, including the full text of the truncated entry resolved from `transcript_full.jsonl`) to:
+
+- [cin-llpin-checker-chat-2026-12-30.md](file:///D:/Projects/cin/cin/ai-chats/cin-llpin-checker-chat-2026-12-30.md) (292 lines, ~23 KB, IST timestamps, internal thinking and metadata tags stripped)
+
+Note: the file ends with your request to save the chat (it does not include this confirmation reply).
+
+---
+
+## User — 31 Dec 2026, 12:14 pm IST
+
+add a small footer line saying this checks only the format and does not confirm that the company or llp exists and update the ai chats one and now the project is done
 
 ---

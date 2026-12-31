@@ -783,6 +783,10 @@ export default function App() {
           </div>
         </details>
       </main>
+
+      <footer className="footer">
+        Checks only the format — does not confirm that the company or LLP exists.
+      </footer>
     </div>
   )
 }
