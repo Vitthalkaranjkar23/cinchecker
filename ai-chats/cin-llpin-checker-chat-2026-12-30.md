@@ -306,3 +306,62 @@ Note: the file ends with your request to save the chat (it does not include this
 add a small footer line saying this checks only the format and does not confirm that the company or llp exists and update the ai chats one and now the project is done
 
 ---
+
+## Assistant — 31 Dec 2026, 12:15 pm IST
+
+Adding the footer line, rebuilding, and updating [cin-llpin-checker-chat-2026-12-30.md](file:///D:/Projects/cin/cin/ai-chats/cin-llpin-checker-chat-2026-12-30.md) now — I'll confirm once the lint/build/export command finishes.
+
+---
+
+## Assistant — 31 Dec 2026, 12:15 pm IST
+
+Done — project wrapped up cleanly:
+
+- Added the subtle footer line in [App.jsx](file:///D:/Projects/cin/cin/src/App.jsx#L787-L789) (styled in [index.css](file:///D:/Projects/cin/cin/src/index.css#L793-L802)):
+  > *"Checks only the format — does not confirm that the company or LLP exists."*
+- Updated [cin-llpin-checker-chat-2026-12-30.md](file:///D:/Projects/cin/cin/ai-chats/cin-llpin-checker-chat-2026-12-30.md) (20 messages, dated 30–31 Dec 2026, ending with your final request before this reply).
+- Verified `npm run lint` (0 errors, 0 warnings) and `npm run build` (`dist/assets/index-DuxGMNa2.css` 13.88 kB, `dist/assets/index-BGuQZUeg.js` 249.08 kB).
+
+Everything is ready to use. Congrats on shipping the CIN & LLPIN Checker!
+
+---
+
+## User — 31 Dec 2026, 12:27 pm IST
+
+show errors below the input box while typing with line number and what is wrong no pop up
+
+dont show error for the line still being typed until enter is pressed or typing stops for a second
+
+show only first 5 errors and then count of the rest and keep check button and table same and dont change checker logic
+
+---
+
+## Assistant — 31 Dec 2026, 12:28 pm IST
+
+I've added the live inline errors below the input box (without touching `checker.js` or `codes.js`) and am running lint, build, and tests now — I'll update you once they finish.
+
+---
+
+## Assistant — 31 Dec 2026, 12:28 pm IST
+
+Added live inline errors directly below the input box in [App.jsx](file:///D:/Projects/cin/cin/src/App.jsx) and [index.css](file:///D:/Projects/cin/cin/src/index.css) — **no popups**, and **no changes** to [checker.js](file:///D:/Projects/cin/cin/src/checker.js), [codes.js](file:///D:/Projects/cin/cin/src/codes.js), the **Check** button, or the results table.
+
+### How It Works
+- **Inline error list below the textarea:** Shows `Line N:` and the exact error message(s) for invalid lines using the existing `checkBatch()` helper. Hidden cleanly when there are no errors or the box is empty.
+- **Doesn't nag while typing:** Tracks the cursor's current line (`getCursorLine`) and suppresses that line's error until you **press Enter** (moving to the next line, so the finished line shows immediately) **or pause typing for 1 second (`1000ms`)**. Clicking **Check** (or `Ctrl/Cmd+Enter`) reveals all errors immediately, and **Clear** cancels any pending timer.
+- **Capped at 5 errors:** Displays only the first **5** errors, followed by `"and N more error(s)"` when there are more.
+- **Split `useMemo`:** `checkBatch(text)` only re-runs when `text` changes, not when the 1-second timer fires.
+
+### Verification
+- `npm run lint`: 0 errors, 0 warnings.
+- `npm run build`: clean (`dist/assets/index-C8YiGTay.css` 14.43 kB, `dist/assets/index-CamxIQoy.js` 250.19 kB).
+- Checker tests ([verify_checker.mjs](file:///C:/Users/Vitthal/.gemini/antigravity/brain/4ec842bb-9db3-4cbc-85cf-43d85b1fa2b5/scratch/verify_checker.mjs)): passed (`total: 32, valid: 20, invalid: 12`).
+- Note: I didn't update [cin-llpin-checker-chat-2026-12-30.md](file:///D:/Projects/cin/cin/ai-chats/cin-llpin-checker-chat-2026-12-30.md) for this new feature — let me know if you'd like me to refresh that export too.
+
+---
+
+## User — 31 Dec 2026, 12:30 pm IST
+
+add this one also in the ai chats
+
+---
