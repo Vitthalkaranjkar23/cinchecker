@@ -10,6 +10,7 @@ import {
 const PAGE_SIZE = 50
 const MAX_INLINE_ERRORS = 5
 const TYPING_IDLE_MS = 1000
+const MAX_STYLED_GUTTER_LINES = 1500
 
 function getCursorLine(value, selectionStart) {
   const pos = typeof selectionStart === 'number' ? selectionStart : value.length
@@ -211,6 +212,7 @@ export default function App() {
   const [copyBanner, setCopyBanner] = useState('')
 
   const textareaRef = useRef(null)
+  const gutterRef = useRef(null)
   const resultsTopRef = useRef(null)
   const copyTimerRef = useRef(null)
   const typingTimerRef = useRef(null)
@@ -238,6 +240,57 @@ export default function App() {
 
   const visibleLiveIssues = liveIssues.slice(0, MAX_INLINE_ERRORS)
   const hiddenLiveIssueCount = liveIssues.length - visibleLiveIssues.length
+
+  const lineCount = useMemo(() => {
+    if (!text) return 3 // Matches the 3 placeholder lines
+    let count = 1
+    for (let i = 0; i < text.length; i += 1) {
+      if (text.charCodeAt(i) === 10) count += 1
+    }
+    return count
+  }, [text])
+
+  const errorLineSet = useMemo(
+    () => new Set(liveIssues.map((row) => row.lineNumber)),
+    [liveIssues],
+  )
+
+  const plainGutterText = useMemo(() => {
+    if (lineCount <= MAX_STYLED_GUTTER_LINES) return ''
+    const nums = new Array(lineCount)
+    for (let i = 0; i < lineCount; i += 1) nums[i] = i + 1
+    return nums.join('\n')
+  }, [lineCount])
+
+  function syncGutterScroll() {
+    if (gutterRef.current && textareaRef.current) {
+      gutterRef.current.scrollTop = textareaRef.current.scrollTop
+    }
+  }
+
+  function jumpToLine(lineNumber) {
+    const el = textareaRef.current
+    if (!el) return
+
+    let start = 0
+    let currentLine = 1
+    while (currentLine < lineNumber && start < text.length) {
+      const nextNl = text.indexOf('\n', start)
+      if (nextNl === -1) break
+      start = nextNl + 1
+      currentLine += 1
+    }
+    const endNl = text.indexOf('\n', start)
+    const end = endNl === -1 ? text.length : endNl
+
+    el.focus()
+    el.setSelectionRange(start, end)
+
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 26.4
+    const targetTop = Math.max(0, (lineNumber - 2) * lineHeight)
+    el.scrollTop = targetTop
+    syncGutterScroll()
+  }
 
   function runCheck(inputText) {
     clearTimeout(typingTimerRef.current)
@@ -406,43 +459,72 @@ export default function App() {
 
       <main>
         <form className="panel input-panel no-print" onSubmit={handleSubmit}>
-          <textarea
-            ref={textareaRef}
-            id="id-input"
-            aria-label="Paste CINs or LLPINs, one per line"
-            className="input-textarea"
-            rows={7}
-            spellCheck={false}
-            autoCapitalize="characters"
-            autoCorrect="off"
-            placeholder={'L17110MH1973PLC019786\nU72900PN2020PTC123456\nAAA-1234'}
-            value={text}
-            onKeyDown={handleKeyDown}
-            onChange={(event) => {
-              const nextText = event.target.value
-              const cursorLine = getCursorLine(nextText, event.target.selectionStart)
-              setText(nextText)
-              if (emptyNotice) setEmptyNotice(false)
+          <div className="editor-wrap">
+            <div ref={gutterRef} className="line-gutter" aria-hidden="true">
+              {lineCount <= MAX_STYLED_GUTTER_LINES ? (
+                Array.from({ length: lineCount }, (_, idx) => {
+                  const num = idx + 1
+                  const hasError = text.length > 0 && errorLineSet.has(num)
+                  return (
+                    <span
+                      key={num}
+                      className={`line-num${hasError ? ' line-num-error' : ''}`}
+                    >
+                      {num}
+                    </span>
+                  )
+                })
+              ) : (
+                <pre className="line-gutter-plain">{plainGutterText}</pre>
+              )}
+            </div>
+            <textarea
+              ref={textareaRef}
+              id="id-input"
+              aria-label="Paste CINs or LLPINs, one per line"
+              className="input-textarea"
+              rows={7}
+              wrap="off"
+              spellCheck={false}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              placeholder={'L17110MH1973PLC019786\nU72900PN2020PTC123456\nAAA-1234'}
+              value={text}
+              onKeyDown={handleKeyDown}
+              onScroll={syncGutterScroll}
+              onChange={(event) => {
+                const nextText = event.target.value
+                const cursorLine = getCursorLine(nextText, event.target.selectionStart)
+                setText(nextText)
+                if (emptyNotice) setEmptyNotice(false)
 
-              clearTimeout(typingTimerRef.current)
-              if (!nextText.trim()) {
-                setActiveTypingLine(null)
-                return
-              }
+                clearTimeout(typingTimerRef.current)
+                if (!nextText.trim()) {
+                  setActiveTypingLine(null)
+                  return
+                }
 
-              setActiveTypingLine(cursorLine)
-              typingTimerRef.current = setTimeout(() => {
-                setActiveTypingLine(null)
-              }, TYPING_IDLE_MS)
-            }}
-          />
+                setActiveTypingLine(cursorLine)
+                typingTimerRef.current = setTimeout(() => {
+                  setActiveTypingLine(null)
+                }, TYPING_IDLE_MS)
+              }}
+            />
+          </div>
 
           {visibleLiveIssues.length > 0 && (
             <div className="live-errors" role="status" aria-live="polite">
               <ul className="live-errors-list">
                 {visibleLiveIssues.map((row) => (
                   <li key={`${row.lineNumber}-${row.canonical}`}>
-                    <span className="live-error-line">Line {row.lineNumber}:</span>{' '}
+                    <button
+                      type="button"
+                      className="live-error-line"
+                      onClick={() => jumpToLine(row.lineNumber)}
+                      title={`Jump to line ${row.lineNumber}`}
+                    >
+                      Line {row.lineNumber}:
+                    </button>{' '}
                     <span>{row.issues.join(' ')}</span>
                   </li>
                 ))}

@@ -102,19 +102,77 @@ body {
   padding: 18px;
 }
 
-.input-textarea {
+.editor-wrap {
+  position: relative;
+  display: flex;
   width: 100%;
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editor-wrap:focus-within {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px var(--pink-ring);
+}
+
+.line-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 48px;
+  padding: 16px 8px 32px 6px;
+  background: #0c0c10;
+  border-right: 1px solid #23232b;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.65;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #6f6f7d;
+  user-select: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.line-num {
+  display: block;
+}
+
+.line-num-error {
+  color: var(--invalid-text);
+  font-weight: 700;
+}
+
+.line-gutter-plain {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.input-textarea {
+  flex: 1;
+  min-width: 0;
   min-height: 184px;
-  padding: 16px;
+  margin-left: 48px;
+  padding: 16px 14px;
   font-family: var(--font-mono);
   font-size: 16px; /* Prevents iOS auto-zoom */
   line-height: 1.65;
   color: var(--text);
-  background: var(--input-bg);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  overflow-y: auto;
   resize: vertical;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input-textarea::placeholder {
@@ -123,8 +181,6 @@ body {
 
 .input-textarea:focus {
   outline: none;
-  border-color: var(--pink);
-  box-shadow: 0 0 0 3px var(--pink-ring);
 }
 
 /* Inline live errors directly below input box */
@@ -150,10 +206,23 @@ body {
 }
 
 .live-error-line {
+  padding: 0;
+  border: none;
+  background: transparent;
   font-family: var(--font-mono);
+  font-size: inherit;
   font-weight: 700;
   color: var(--invalid-text);
   white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(248, 113, 113, 0.45);
+  text-underline-offset: 3px;
+}
+
+.live-error-line:hover {
+  color: #ffffff;
+  text-decoration-color: var(--pink);
 }
 
 .live-errors-more {
@@ -863,7 +932,13 @@ summary:focus-visible {
 
   .input-textarea {
     min-height: 200px;
-    padding: 18px;
+    margin-left: 56px;
+    padding: 18px 16px;
+  }
+
+  .line-gutter {
+    width: 56px;
+    padding: 18px 10px 32px 8px;
   }
 
   .input-actions {
